@@ -1,0 +1,75 @@
+/dts-v1/;
+
+/ {
+    #address-cells = <1>;
+    #size-cells = <1>;
+    compatible = "riscv-virtio";
+    model = "riscv-virtio,qemu";
+
+    chosen {
+        bootargs = "root=/dev/vda ro console=ttySU0";
+        stdout-path = "/serial@3000000";
+    };
+
+    cpus {
+        #address-cells = <1>;
+        #size-cells = <0>;
+        timebase-frequency = <10000000>;
+
+        cpu0: cpu@0 {
+            device_type = "cpu";
+            reg = <0>;
+            compatible = "riscv";
+            riscv,isa = "rv32ima";
+            mmu-type = "none"; /* Change to "riscv,sv32" if using MMU/Linux */
+            clock-frequency = <10000000>;
+
+            cpu0_intc: interrupt-controller {
+                #address-cells = <1>;
+                #interrupt-cells = <1>;
+                compatible = "riscv,cpu-intc";
+                interrupt-controller;
+            };
+        };
+    };
+
+    sram: memory@80000000 {
+        device_type = "memory";
+        reg = <0x80000000 0x8000000>; /* 128 MB RAM */
+    };
+
+    soc {
+        #address-cells = <1>;
+        #size-cells = <1>;
+        compatible = "simple-bus";
+        ranges;
+
+        clint0: clint@2000000 {
+            #interrupt-cells = <1>;
+            compatible = "riscv,clint0";
+            reg = <0x2000000 0xC000>;
+            /* M-Software (3) and M-Timer (7) interrupts */
+            interrupts-extended = <&cpu0_intc 3 &cpu0_intc 7>;
+        };
+
+        plic0: interrupt-controller@c000000 {
+            #address-cells = <0>;
+            #interrupt-cells = <1>;
+            interrupt-controller;
+            compatible = "riscv,plic0";
+            reg = <0xC000000 0x4000000>;
+            /* M-External (11) and S-External (9) interrupts */
+            interrupts-extended = <&cpu0_intc 11 &cpu0_intc 9>;
+            riscv,ndev = <1>;
+            riscv,max-priority = <7>;
+        };
+
+        uart0: serial@3000000 {
+            interrupts = <0xa>;
+            interrupt-parent = <&plic0>;
+            clock-frequency = <0x384000>;
+            reg = <0x3000000 0x1>;
+            compatible = "simple-uart";
+        };
+    };
+};
