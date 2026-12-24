@@ -17,16 +17,22 @@ make -j $(nproc)
 sudo make install
 
 TOOLCHAIN_BASE_DIR=/opt/local
+TOOLCHAIN_GCC_VERSION=16
 
 ############################# RV32 #############################
 
-TOOLCHAIN_DIR32=${TOOLCHAIN_BASE_DIR}/cross-tool-riscv32-baremetal-gcc13/
+TOOLCHAIN_DIR32=${TOOLCHAIN_BASE_DIR}/cross-tool-riscv32-baremetal-gcc${TOOLCHAIN_GCC_VERSION}/
 mkdir -p ${TOOLCHAIN_BASE_DIR} && cd ${TOOLCHAIN_BASE_DIR}
 wget -q https://nightly.link/franzflasch/gcc-build-tools/workflows/riscv32-baremetal/main/toolchain_built_from_tar.zip
 unzip -q toolchain_built_from_tar.zip && rm toolchain_built_from_tar.zip
 tar xf *.tar.xz && rm -rf *.tar.xz
 
-cd ${TOOLCHAIN_DIR32}/bin && export PATH=${PWD}:${PATH}
+if [ ! -x "${TOOLCHAIN_DIR32}/bin/riscv32-none-elf-gcc" ]; then
+    echo "error: RV32 toolchain not found at ${TOOLCHAIN_DIR32}" >&2
+    exit 1
+fi
+
+cd "${TOOLCHAIN_DIR32}/bin" && export PATH="${PWD}:${PATH}"
 
 riscv32-none-elf-gcc --version
 
@@ -42,13 +48,18 @@ make
 
 ############################# RV64 #############################
 
-TOOLCHAIN_DIR64=${TOOLCHAIN_BASE_DIR}/cross-tool-riscv64-baremetal-gcc13/
+TOOLCHAIN_DIR64=${TOOLCHAIN_BASE_DIR}/cross-tool-riscv64-baremetal-gcc${TOOLCHAIN_GCC_VERSION}/
 mkdir -p ${TOOLCHAIN_BASE_DIR} && cd ${TOOLCHAIN_BASE_DIR}
 wget -q https://nightly.link/franzflasch/gcc-build-tools/workflows/riscv64-baremetal/main/toolchain_built_from_tar.zip
 unzip -q toolchain_built_from_tar.zip && rm toolchain_built_from_tar.zip
 tar xf *.tar.xz && rm -rf *.tar.xz
 
-cd ${TOOLCHAIN_DIR64}/bin && export PATH=${PWD}:${PATH}
+if [ ! -x "${TOOLCHAIN_DIR64}/bin/riscv64-none-elf-gcc" ]; then
+    echo "error: RV64 toolchain not found at ${TOOLCHAIN_DIR64}" >&2
+    exit 1
+fi
+
+cd "${TOOLCHAIN_DIR64}/bin" && export PATH="${PWD}:${PATH}"
 
 riscv64-none-elf-gcc --version
 
